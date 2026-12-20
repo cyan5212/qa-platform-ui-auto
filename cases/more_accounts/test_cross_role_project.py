@@ -24,6 +24,7 @@ class TestMoreAccounts:
         self.user2_project = ProjectListPage(page2)
         self.user2_project.navigate()
         yield
+        page2.close()
         print("for each--end: 后置操作")
 
     def test_delete_project(self):
@@ -38,20 +39,25 @@ class TestMoreAccounts:
         self.user1_project.fill_project_name(test_project_name)
         self.user1_project.fill_publish_app("xx")
         self.user1_project.fill_project_desc("xxx")
-        # 断言跳转到项目列表页
-        with self.user1_project.page.expect_navigation(url="**/list_project.html"):
+        # 断言跳转到项目列表页（使用 domcontentloaded 避免外部静态资源慢加载拖死 load 事件）
+        with self.user1_project.page.expect_navigation(url="**/list_project.html", wait_until="domcontentloaded"):
             # 保存成功后，重定向到列表页
             self.user1_project.click_save_button()
 
-        # 账号 2 操作删除（使用 expect_response + expect 行级可见替代硬等待 wait_for_timeout(3000)）
+        # 账号 2 操作删除（按请求方法精准等待 GET 搜索与 DELETE 删除响应，彻底消除硬等待与串包）
         self.user2_project.search_project(test_project_name)
-        with self.user2_project.page.expect_response("**/api/project**"):
+        with self.user2_project.page.expect_response(
+            lambda r: "/api/project" in r.url and r.request.method == "GET"
+        ):
             self.user2_project.click_search_button()
         expect(self.user2_project.locator_table_tr.filter(has_text=test_project_name)).to_have_count(1)
         self.user2_project.delete_project(test_project_name)
+        expect(self.user2_project.locator_boot_box_accept).to_be_visible()
         # 确定删除
-        with self.user2_project.page.expect_response("**/api/project**") as resp:
+        with self.user2_project.page.expect_response(
+            lambda r: "/api/project/" in r.url and r.request.method == "DELETE"
+        ) as resp:
             self.user2_project.locator_boot_box_accept.click()
         # 断言删除成功
         resp_obj = resp.value
-        assert resp_obj.status == 200
+        assert resp_obj.status == 200, f"删除失败 status={resp_obj.status}, body={resp_obj.text()}"

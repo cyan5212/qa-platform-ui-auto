@@ -37,7 +37,7 @@ class TestEnvList:
         expect(self.env.locator_modal_env_tip2).to_be_visible()
         expect(self.env.locator_modal_env_tip2).to_have_text('模块名称1-40位字符')
 
-    @pytest.mark.parametrize("name", ["abc!@", "$32", "\\xx"])
+    @pytest.mark.parametrize("name", ["abc!@", "$32", "\\xx"], ids=["特殊符号", "美元符", "反斜杠"])
     def test_add_env_name_invalid(self, name):
         """新增环境：不能有特殊字符"""
         self.env.click_add_env()  # 弹出新增框
