@@ -17,9 +17,12 @@ def admin_context(browser, base_url, pytestconfig, browser_context_args):
     """
     context = browser.new_context(**browser_context_args)
     page = context.new_page()
+    # 拦截 admin 首页全库 dashboard 慢查询，避免拖死并发跨角色用例
+    page.route("**/api/dash/**", lambda route: route.abort())
     LoginPage(page).navigate()
     LoginPage(page).login("admin", "123456")
     # 等待登录成功页面重定向
     page.wait_for_url(url='**/index.html')
+    page.close()
     yield context
     context.close()

@@ -19,10 +19,13 @@ def login_first(context, base_url, pytestconfig) -> None:
     # context = browser.new_context(base_url=base_url, no_viewport=True)
     print("base_url----", base_url)
     page = context.new_page()
+    # 登录态前置仅需校验跳转到首页，拦截 dashboard 重型聚合接口避免阻塞低配靶场后端
+    page.route("**/api/dash/**", lambda route: route.abort())
     LoginPage(page).navigate()
     LoginPage(page).login("py", "123456")
     # 等待登录成功页面重定向
     page.wait_for_url(url='**/index.html')
+    page.close()
 
 
 @pytest.fixture(scope="module")
